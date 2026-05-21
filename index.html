@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPT HUB — Descodificado</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #010a12;
+    --bg2: #010f1c;
+    --blue-dark: #051829;
+    --blue-mid: #062840;
+    --blue-light: #0a3d5e;
+    --neon: #00d4ff;
+    --neon2: #0080ff;
+    --neon-dim: rgba(0,212,255,0.15);
+    --neon-glow: rgba(0,212,255,0.4);
+    --text: #b8e4f7;
+    --text-dim: #4a8aaa;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+
+  /* SCANLINE */
+  body::after {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events:none; z-index:0;
+  }
+
+  .container { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:40px 20px; }
+
+  /* HEADER */
+  header { text-align:center; margin-bottom:60px; }
+  .logo-line {
+    display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:8px;
+  }
+  .logo-line::before, .logo-line::after {
+    content:''; flex:1; max-width:120px; height:1px;
+    background: linear-gradient(90deg, transparent, var(--neon));
+  }
+  .logo-line::after { background: linear-gradient(90deg, var(--neon), transparent); }
+  h1 {
+    font-family:'Orbitron',monospace; font-size:clamp(1.4rem,3vw,2rem); font-weight:900;
+    color:#fff; letter-spacing:6px; text-transform:uppercase;
+    text-shadow: 0 0 20px var(--neon), 0 0 40px var(--neon2);
+  }
+  .subtitle {
+    font-family:'Rajdhani',sans-serif; font-size:.95rem; color:var(--text-dim);
+    letter-spacing:3px; text-transform:uppercase; margin-top:6px;
+  }
+  .ping {
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--neon); box-shadow:0 0 10px var(--neon);
+    animation:ping 1.5s infinite;
+  }
+  @keyframes ping { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:24px;
+  }
+
+  .card {
+    position:relative; cursor:pointer;
+    background: linear-gradient(135deg, rgba(5,24,41,0.95), rgba(6,40,64,0.9));
+    border:1px solid rgba(0,212,255,0.2);
+    border-radius:12px; padding:28px 20px;
+    transition: all .35s ease;
+    overflow:hidden;
+  }
+  .card::before {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), transparent 60%);
+    opacity:0; transition: opacity .35s;
+  }
+  .card:hover { border-color:var(--neon); transform:translateY(-4px); box-shadow:0 8px 40px rgba(0,212,255,0.2), 0 0 0 1px rgba(0,212,255,0.15); }
+  .card:hover::before { opacity:1; }
+  .card.active { border-color:var(--neon); box-shadow:0 0 30px rgba(0,212,255,0.25), 0 0 0 1px rgba(0,212,255,0.3); }
+
+  /* corner decorations */
+  .card::after {
+    content:''; position:absolute; top:0; right:0;
+    width:40px; height:40px;
+    border-top:2px solid var(--neon); border-right:2px solid var(--neon);
+    border-radius:0 12px 0 0; opacity:.5; transition:opacity .3s;
+  }
+  .card:hover::after, .card.active::after { opacity:1; }
+
+  .card-num {
+    font-family:'Orbitron',monospace; font-size:.65rem; color:var(--neon);
+    letter-spacing:3px; margin-bottom:14px; opacity:.7;
+  }
+  .card-icon { font-size:2rem; margin-bottom:12px; display:block; }
+  .card-title {
+    font-family:'Orbitron',monospace; font-size:.82rem; font-weight:700;
+    color:#fff; letter-spacing:1px; line-height:1.5; margin-bottom:8px;
+  }
+  .card-count {
+    font-size:.8rem; color:var(--text-dim); letter-spacing:1px;
+  }
+  .card-count span { color:var(--neon); font-weight:600; }
+  .chevron {
+    position:absolute; bottom:18px; right:18px;
+    font-size:.9rem; color:var(--neon); opacity:.5;
+    transition:all .3s; font-family:'Orbitron',monospace;
+  }
+  .card:hover .chevron, .card.active .chevron { opacity:1; transform:rotate(90deg); }
+  .card.active .chevron { transform:rotate(90deg); }
+
+  /* PANEL */
+  .panel {
+    display:none; margin-top:28px;
+    background: linear-gradient(135deg, rgba(3,16,30,0.98), rgba(5,24,41,0.95));
+    border:1px solid rgba(0,212,255,0.25);
+    border-radius:12px; padding:32px 28px;
+    animation: slideIn .3s ease;
+    position:relative; overflow:hidden;
+  }
+  .panel::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, var(--neon), transparent);
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+
+  .panel.visible { display:block; }
+
+  .panel-header {
+    display:flex; align-items:center; gap:12px; margin-bottom:24px;
+    padding-bottom:16px; border-bottom:1px solid rgba(0,212,255,0.1);
+  }
+  .panel-header h2 {
+    font-family:'Orbitron',monospace; font-size:.9rem; color:var(--neon);
+    letter-spacing:2px; text-transform:uppercase;
+  }
+  .panel-close {
+    margin-left:auto; background:none; border:1px solid rgba(0,212,255,0.3);
+    color:var(--neon); width:28px; height:28px; border-radius:6px;
+    cursor:pointer; font-family:'Orbitron',monospace; font-size:.7rem;
+    display:flex; align-items:center; justify-content:center;
+    transition:all .2s;
+  }
+  .panel-close:hover { background:rgba(0,212,255,0.1); border-color:var(--neon); }
+
+  /* SECTION dentro do painel */
+  .section-label {
+    font-family:'Orbitron',monospace; font-size:.6rem; color:var(--text-dim);
+    letter-spacing:3px; text-transform:uppercase; margin-bottom:14px;
+  }
+
+  /* BUTTONS GRID */
+  .btns-grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap:10px;
+  }
+
+  .gpt-btn {
+    display:block; text-decoration:none;
+    background: rgba(0,212,255,0.04);
+    border:1px solid rgba(0,212,255,0.18);
+    border-radius:8px;
+    padding:12px 16px;
+    color:var(--text);
+    font-family:'Rajdhani',sans-serif; font-size:.9rem; font-weight:500;
+    letter-spacing:.5px;
+    transition:all .25s;
+    position:relative; overflow:hidden;
+  }
+  .gpt-btn::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:2px;
+    background:var(--neon); transform:scaleY(0); transition:transform .25s; transform-origin:bottom;
+  }
+  .gpt-btn:hover {
+    background:rgba(0,212,255,0.1);
+    border-color:var(--neon);
+    color:#fff;
+    transform:translateX(3px);
+    box-shadow:0 0 15px rgba(0,212,255,0.1);
+  }
+  .gpt-btn:hover::before { transform:scaleY(1); }
+  .gpt-btn .btn-label { display:block; line-height:1.3; }
+  .btn-tag {
+    display:inline-block; font-size:.65rem; color:var(--neon);
+    font-family:'Orbitron',monospace; letter-spacing:1px; margin-bottom:2px; opacity:.7;
+  }
+
+  /* section divider */
+  .section-divider {
+    margin:24px 0 18px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .section-divider span {
+    font-family:'Orbitron',monospace; font-size:.62rem; color:var(--text-dim);
+    letter-spacing:2px; white-space:nowrap;
+  }
+  .section-divider::before, .section-divider::after {
+    content:''; flex:1; height:1px; background:rgba(0,212,255,0.1);
+  }
+
+  /* FOOTER */
+  footer { text-align:center; margin-top:60px; padding-top:20px; border-top:1px solid rgba(0,212,255,0.06); }
+  footer p { font-size:.75rem; color:var(--text-dim); letter-spacing:2px; text-transform:uppercase; }
+  footer strong { color:var(--neon); }
+
+  @media(max-width:600px) {
+    .cards-grid { grid-template-columns:1fr 1fr; }
+    .btns-grid { grid-template-columns:1fr; }
+    h1 { font-size:1.1rem; letter-spacing:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo-line">
+      <h1>GPT HUB</h1>
+    </div>
+    <p class="subtitle"><span class="ping"></span> &nbsp; Descodificado — Central de Agentes IA</p>
+  </header>
+
+  <div class="cards-grid" id="cardsGrid">
+
+    <div class="card" data-panel="p1">
+      <div class="card-title">Meus GPTs</div>
+      <div class="card-count"><span>50</span> agentes</div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="card" data-panel="p2">
+      <div class="card-title">Funcionários Robôs</div>
+      <div class="card-count"><span>8</span> agentes</div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="card" data-panel="p3">
+      <div class="card-title">GPTs Gratuitos</div>
+      <div class="card-count"><span>11</span> agentes</div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="card" data-panel="p4">
+      <div class="card-title">Agentes Imobiliários</div>
+      <div class="card-count"><span>18</span> agentes</div>
+      <div class="chevron">›</div>
+    </div>
+
+  </div>
+
+  <!-- PANEL 01 -->
+  <div class="panel" id="p1">
+    <div class="panel-header">
+      <h2>Meus GPTs</h2>
+      <button class="panel-close" onclick="closePanel('p1')">✕</button>
+    </div>
+    <div class="btns-grid">
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68e41ab6412c8191a508b63a83857039-afinador-de-violino-grafico" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Afinador de Violino Gráfico</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6993de839d048191871ac07bec1f2e79-estrategista-digital-letal" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Estrategista Digital Letal</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68e5a1d3cc6081918a2168ad296cf28c-clara-analista-comportamental" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Clara | Analista Comportamental</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-691294913cfc819192f9ee6f87fe83e1-gpt-de-estrategia-e-verdade-bruta" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">GPT de Estratégia e Verdade Bruta</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68e1aed0eefc81919d199369377dc07d-maximus-lapidador-de-ideias-soltas" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Maximus | Lapidador de Ideias Soltas</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-695b12900a648191b45d367b0b224a7b-espiao-do-novo-algoritmo-imobiliario" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Espião do Novo Algoritmo | Imobiliário</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-694b483b1bf88191b3bdc1a3fe8f363b-market-idea-expander-explosao-de-nichos" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Market Idea Expander - Explosão de Nichos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-694b4708293481918c69dea4e530e63c-storytelling-viciante" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Storytelling Viciante</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6987c8d4e550819189f62169608ba541-mentor-claude-code" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Mentor | Claude Code</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68fa74819bb4819184a41cace8a56441-gpt-micro-licoes" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">GPT - Micro-Lições</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-69095afb63148191996514c40e177bb0-perfil-detalhado-do-cliente-ideal" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Perfil Detalhado do Cliente Ideal</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f564890d8c819190874918450aa39b-modeler-o-estrategista-narrativo" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">MODELER — O Estrategista Narrativo</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f1b057a4c881918ed4f0f8a43c80cd-mentor-senior-em-hooks" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Mentor Sênior em Hooks</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f869b1dda881919d6fca4146ef7f5a-conselheiro-empresarial-bill-campbell" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Conselheiro Empresarial (Bill Campbell)</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f30ff39868819189a94d135cd291d9-gerador-de-super-prompt" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Gerador de Super Prompt</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f3138540ac8191bbbef3093d9deb7b-super-prompt-gerador-de-gpts-original" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Super Prompt Gerador de GPTs | Original</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-690d0f1448348191aa183db4cb1f9767-analista-de-narrativas" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Analista de Narrativas</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f1afbcaacc819189718a31d3289836-mentor-senior-em-redes-para-negocios" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Mentor Sênior em Redes para Negócios</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f86673921881918be774d54a6f9e70-lifequest-vida-estrategica" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">LifeQuest - Vida Estratégica</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f6e33e051c8191aa7b8e29f2154fd7-designer-andromeda-visual-engine" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">DESIGNER "Andromeda Visual Engine"</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68edbc0fd2c08191860462155e2feeb4-mentor-senior-em-meta-ads" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Mentor Sênior em Meta Ads</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68e87c68c6488191872d016c948bad64-extrator-de-estilo-de-escrita" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Extrator de Estilo de Escrita</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68ec63bed6948191b7c999f70419298a-o-terror-da-concorrencia-estrategista-senior" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">O Terror da Concorrência - Estrategista Sênior</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68fec406c808819189a4e35ffddfc8ed-analista-apex" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Analista APEX</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-692fb243b7d881919aaf307cc3919203-gpt-dos-arquetipos" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">GPT dos Arquétipos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6928eb7989c081918c6042230303fb86-iscas-digitais-arquiteto-estrategico" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Iscas Digitais | Arquiteto Estratégico</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-691d16202bf881918b15bb0266cadd93-mentor-tecnico-e-arquitetural-em-ia" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Mentor Técnico e Arquitetural em IA</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6916bb1cb7388191818928416e937da5-espiao-json-2" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Espião JSON 2</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912b0ea1c608191abb8060a0f39cf31-gpt-automacoes-inteligentes" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">GPT | Automações Inteligentes</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912b01fc6508191ac708d5ce272adcf-especialista-em-manychat" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Especialista em ManyChat</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912af9647988191985bffc56ccff9ad-especialista-em-hotmart" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Especialista em Hotmart</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912aedc88708191b2c66a1b5bf8a8c6-especialista-em-kiwify" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Especialista em Kiwify</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68e1ac56c34c8191b7121c5ac867845a-maximus" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Meu Maximus</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6916b7a03fb481918cf573833150fba3-espiao-01" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Espião 01</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6916b869a13481919527388c92edbb2f-espiao-02" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Espião 02</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6916bad5e6108191a6bddf8daa17a239-espiao-json-1" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Espião JSON 1</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-691d087561508191a18e5975ec1846a6-1-mentor-app-google-ai-studio" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">1 - Mentor APP Google AI Studio</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-691d095b34a8819198efa172049bc256-2-mentor-app-google-ai-studio" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">2 - Mentor APP Google AI Studio</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-691d0a1c31448191984ca9a79126e69c-3-mentor-app-google-ai-studio" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">3 - Mentor APP Google AI Studio</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-694b24222d14819198ee80ef5e17b48d-estrategista-de-conteudo" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Estrategista de Conteúdo</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6951cc2ce8388191ac480222775bfed9-aquiles-orquestrador-da-rotina-estrategica" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Aquiles | Orquestrador da Rotina Estratégica</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-69588768c0c48191a825a7329a2db6b8-estrategista-senior-de-instagram" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Estrategista Sênior de Instagram</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-695b0f8fd08c8191b9860b27589f55be-hooks-magneticos-imobiliarios" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Hooks Magnéticos Imobiliários</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-695f00b75c788191b667216f5734565f-perfil-do-cliente-teste" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Perfil do Cliente - Teste</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6993b551a16481918c1632568a006677-estrategista-claude" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Estrategista-Claude</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912accf21e4819190e684d8efd63691-1-lapidador-de-produtos-digitais" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">1 Lapidador de Produtos Digitais</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912ad3c27a08191968ed8b34726ce81-2-lapidador-de-produtos-digitais" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">2 Lapidador de Produtos Digitais</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-699d239a37348191b3fd32a33c445fa8-perfis-disc-gpt-gemini" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Perfis DISC - GPT Gemini</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-699d241d4a88819194405d5e086c94ad-perfis-disc-gpt-claude" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Perfis DISC - GPT Claude</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-6912969e40a481919763c13c3faf0bc6-maquina-de-conversao-para-meta-ads" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Máquina de Conversão para Meta Ads</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68f1aeb6bcb8819184e295c9804f26df-mentor-senior-em-chatgpt" target="_blank"><span class="btn-tag">GPT</span><span class="btn-label">Mentor Sênior em ChatGPT</span></a>
+    </div>
+  </div>
+
+  <!-- PANEL 02 -->
+  <div class="panel" id="p2">
+    <div class="panel-header">
+      <span class="card-icon">⚙️</span>
+      <h2>// 02 — Funcionários Robôs</h2>
+      <button class="panel-close" onclick="closePanel('p2')">✕</button>
+    </div>
+    <div class="btns-grid">
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b07a4679481918c83c8033653c080-adscopy" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">ADSCOPY — Criador de Roteiros</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b0b0d87d4819188f41bff232c02c3-conteudo-bot" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">CONTEÚDO-BOT — Criador de Conteúdo</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b0d43c9248191aecedd9a2a23f786-e-bookbot" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">E-BOOKBOT — Criador de Ebook</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b09f196c8819192a9e62128cd1a49-copymetric" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">COPYMETRIC — Gestor de Tráfego</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677c0ca9dfb481919e69ac9ffe5f3216-info-bot" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">INFO-BOT — Criador de Infoprodutos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b06f5a86481918840378b9229091b-estrategy-bot" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">ESTRATEGY-BOT — Criador de Estratégias</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b03b52cec8191888054ce8a2f7d67-copybot" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">COPYBOT — Copys para Páginas de Vendas</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-677b0f305d5c8191abd308954467746e-modela-bot" target="_blank"><span class="btn-tag">ROBÔ</span><span class="btn-label">MODELA-BOT — Ofertas para Stories</span></a>
+    </div>
+  </div>
+
+  <!-- PANEL 03 -->
+  <div class="panel" id="p3">
+    <div class="panel-header">
+      <h2>GPTs Gratuitos</h2>
+      <button class="panel-close" onclick="closePanel('p3')">✕</button>
+    </div>
+    <div class="btns-grid">
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-683ef602ea208191aa63e6dd7a144c0d-edu-tevah-mentor" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Edu Tevah Mentor</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-68ae4dda0c848191b0d674c952498436-hormozi-idealizador-de-clones-ias" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Hormozi Idealizador de Clones IAs</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-T1jkKT47w-koe?model=gpt-4o" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Koe 🇧🇷</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-0jkVZLFSt-engenharia-de-prompt?model=gpt-4o" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Engenharia de Prompt</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-Dt6huy1qu-perfil-do-cliente-ideal?model=gpt-4o" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Perfil do Cliente Ideal</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-ZeDnUgkCm-titulos-infinitos" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Títulos Infinitos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67ffbebf0f1481918bc320918b77e84a-8-mr-vi-criador-de-conteudos-epicos?model=gpt-4o" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">8 Mr.Vi - Criador de Conteúdos Épicos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-Cj67m04D1-juris-militar?model=gpt-4o" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Juris Militar</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-n8OnKL8b2-gpt-especialista-em-direito-militar" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">GPT Especialista em Direito Militar</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-683b74fe1a448191a6b01052a8e09bc2-gerador-de-ideias-infinitas" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Gerador de Ideias Infinitas</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-hhh4w3eov-prompt-maker" target="_blank"><span class="btn-tag">FREE</span><span class="btn-label">Prompt Maker</span></a>
+    </div>
+  </div>
+
+  <!-- PANEL 04 -->
+  <div class="panel" id="p4">
+    <div class="panel-header">
+      <h2>Agentes Imobiliários</h2>
+      <button class="panel-close" onclick="closePanel('p4')">✕</button>
+    </div>
+    <div class="btns-grid">
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e05b1267f08191bf9946afb42d20f0-imob-lenon-expert-email-marketing-imobiliario" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Lenon — Email Marketing</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e195385ea08191b15d6e1695a237b5-broker-cinthia-expert-em-lancamento-imobiliario" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Broker Cinthia — Lançamentos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e19ae134308191b8836d455f2328c3-broker-renata-expert-em-minha-casa-minha-vida" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Broker Renata — Minha Casa Minha Vida</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e1a10d1b6c819195738d38479d78ea-broker-eduarda-expert-em-casas-de-luxo" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Broker Eduarda — Casas de Alto Luxo</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e1a4e3285881918eb80d77cd6377fb-broker-ricardo-expert-em-imoveis-comerciais" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Broker Ricardo — Imóveis Comerciais</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e1a6ae49d0819184a9b333f6d04bc8-broker-fernando-expert-em-imoveis-avulsos" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Broker Fernando — Usados e Terceiros</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e002d21ea88191ac845be710c6a750-imob-jp-expert-em-lancamentos-imobiliarios" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob JP — Lançamentos Imobiliários</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e1876a8b708191ab677d4d1c644884-imob-daniel-roteiro-de-videos-imobiliarios" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Daniel — Roteiros para Vídeos</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e46ec7ded08191aea14409aeef9b61-imob-duda-criativos-imobiliarios" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Duda — Criativos Imobiliários</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e05dac33b88191a8f52804d563abb9-imob-thais-expert-landing-pages-imobiliarias" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Thais — Landing Pages</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e05ea892b48191987bd605b2f315e7-imob-ivna-gestao-de-crm" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Ivna — Gestora de CRM</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67e1825634a88191991ffcf0f6351190-imob-camila-expert-em" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Camila — Recuperação de Leads</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67deda2652808191ba29b30f9d9f9d50-imob-priscila-estrategista-digital-imobiliaria" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Priscila — Estrategista Digital</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67ded924c6848191b7293045fc987781-imob-pedro-analista-de-trafego-imobiliario" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Pedro — Gestor de Tráfego</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67ded7730e6081918aa1c77dd2d3506a-imob-icaro-copywriter-de-anuncios-imobiliarios" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Ícaro — Copywriter de Anúncios</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67ded2f0c4248191a9654d89407fe4db-imob-zayde-branding-imobiliario" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Zayde — Branding Imobiliário</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67ded2ef09248191ace8b376c667413b-imob-amalia-organizadora-de-agenda" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Amalia — Organização de Agenda</span></a>
+      <a class="gpt-btn" href="https://chatgpt.com/g/g-67ded0831d5881919f83a249e62c3228-imob-fabiola-pre-atendimento" target="_blank"><span class="btn-tag">IMOB</span><span class="btn-label">Imob Fabiola — Pré-qualificação de Leads</span></a>
+    </div>
+  </div>
+
+  <footer>
+    <p>DESCODIFICADO &nbsp;·&nbsp; <strong>@adrielealmeida.estrategista</strong> &nbsp;·&nbsp; descodificado.com.br</p>
+  </footer>
+
+</div>
+
+<script>
+  const cards = document.querySelectorAll('.card');
+  cards.forEach(card => {
+    card.addEventListener('click', () => {
+      const pid = card.dataset.panel;
+      const panel = document.getElementById(pid);
+      const isOpen = panel.classList.contains('visible');
+
+      // fecha todos
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('visible'));
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+
+      if (!isOpen) {
+        panel.classList.add('visible');
+        card.classList.add('active');
+        panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+      }
+    });
+  });
+
+  function closePanel(id) {
+    document.getElementById(id).classList.remove('visible');
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+  }
+</script>
+</body>
+</html>
